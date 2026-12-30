@@ -85,3 +85,10 @@ npm run preview
 ## 📄 License
 
 MIT License.
+
+
+## Device profiles · portfolio build
+
+Run `npm ci` then `npm run dev` on localhost with Node 24. Choose **Demo · Open profile** and create a profile. Check persistence by saving an entry, locking, then unlocking with the same name and password. Run `node --test tests/workspace.test.mjs` to check isolation and reloads.
+
+Demo mode uses sample data and discards edits on reload. New profiles use password-encrypted browser storage, isolated from legacy sample keys. Existing legacy records are left untouched and are not imported. There is no remote account, email reset or cross-device sync. Clearing site storage removes the profiles. Keep one editing tab open at a time. Opened pages can access the unlocked data. Use sample information for portfolio presentations.

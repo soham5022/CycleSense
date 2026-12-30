@@ -1,3 +1,4 @@
+import { workspace, profile as activeProfile } from '../workspace'
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import type {
   UserProfile,
@@ -65,22 +66,23 @@ const STORAGE_KEY_PRESET = 'cyclesense_preset_id_v1';
 const CycleContext = createContext<CycleContextType | undefined>(undefined);
 
 export const CycleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const defaultPreset = DEMO_PRESETS[0];
+  const person = activeProfile()
+  const defaultPreset = person ? DEMO_PRESETS.find(p => p.id === 'preset-blank')! : DEMO_PRESETS[0];
 
   const [activePresetId, setActivePresetId] = useState<string>(() => {
-    return localStorage.getItem(STORAGE_KEY_PRESET) || defaultPreset.id;
+    return workspace.getItem(STORAGE_KEY_PRESET) || defaultPreset.id;
   });
 
   const [user, setUser] = useState<UserProfile>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_USER);
+    const saved = workspace.getItem(STORAGE_KEY_USER);
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
-    return defaultPreset.user;
+    return person ? { ...defaultPreset.user, name: person.name, id: person.id } : defaultPreset.user;
   });
 
   const [periods, setPeriods] = useState<PeriodEntry[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_PERIODS);
+    const saved = workspace.getItem(STORAGE_KEY_PERIODS);
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
@@ -88,7 +90,7 @@ export const CycleProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const [symptoms, setSymptoms] = useState<SymptomEntry[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_SYMPTOMS);
+    const saved = workspace.getItem(STORAGE_KEY_SYMPTOMS);
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
@@ -103,19 +105,19 @@ export const CycleProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [dismissedAlerts, setDismissedAlerts] = useState<string[]>([]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+    workspace.setItem(STORAGE_KEY_USER, JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_PERIODS, JSON.stringify(periods));
+    workspace.setItem(STORAGE_KEY_PERIODS, JSON.stringify(periods));
   }, [periods]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_SYMPTOMS, JSON.stringify(symptoms));
+    workspace.setItem(STORAGE_KEY_SYMPTOMS, JSON.stringify(symptoms));
   }, [symptoms]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_PRESET, activePresetId);
+    workspace.setItem(STORAGE_KEY_PRESET, activePresetId);
   }, [activePresetId]);
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -181,6 +183,7 @@ export const CycleProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const loadPreset = (presetId: string) => {
     const found = DEMO_PRESETS.find(p => p.id === presetId);
     if (found) {
+      if (person && !confirm('Replace this profile with the selected example? Export your data first.')) return
       setActivePresetId(found.id);
       setUser(found.user);
       setPeriods(found.periods);
